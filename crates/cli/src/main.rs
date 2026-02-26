@@ -1,5 +1,6 @@
 use anyhow::Result;
 use clap_complete::{generate, Shell};
+use clap_complete_nushell::Nushell;
 use clap::{Parser, Subcommand, CommandFactory, ValueEnum};
 use pretty_env_logger;
 use std::env;
@@ -16,6 +17,40 @@ enum LogLevel {
     Debug,
     Trace,
 }
+
+/// Shell Completion supported by myfirstclap
+/// Flat ValueEnum mirroring clap_complete::Shell variants plus Nushell.
+#[derive(ValueEnum, Clone, Debug)]
+enum SupportedShells {
+    Bash,
+    Elvish,
+    Fish,
+    PowerShell,
+    Zsh,
+    /// Nushell (via clap_complete_nushell)
+    Nushell,
+}
+
+impl SupportedShells {
+    /// Generate completions for the given shell into stdout.
+    fn generate_completions(&self, cmd: &mut clap::Command, bin_name: &str) {
+        match self {
+            SupportedShells::Nushell => generate(Nushell, cmd, bin_name, &mut io::stdout()),
+            other => {
+                let shell: Shell = match other {
+                    SupportedShells::Bash       => Shell::Bash,
+                    SupportedShells::Elvish     => Shell::Elvish,
+                    SupportedShells::Fish       => Shell::Fish,
+                    SupportedShells::PowerShell => Shell::PowerShell,
+                    SupportedShells::Zsh        => Shell::Zsh,
+                    SupportedShells::Nushell    => unreachable!(),
+                };
+                generate(shell, cmd, bin_name, &mut io::stdout());
+            }
+        }
+    }
+}
+
 
 /// implement the ToString trait for the VersionOutputFormats enum
 impl ToString for LogLevel {
@@ -96,7 +131,7 @@ enum Commands {
             value_enum,
             env = "MYFIRSTCLAP_COMPLETION_SHELL",
             help = "Target shell.")]
-        shell: Shell,
+        shell: SupportedShells,
     },
     /// NOT WORKING YET Generate a man page for this application
     Man {
@@ -111,8 +146,7 @@ enum ServeCommands {
     /// Start the Hello server
     Hello {
         /// The hostname to bind to (default: 127.0.0.1)
-        #[arg(short, 
-            long,
+        #[arg(long,
             env = "MYFIRSTCLAP_SERVE_HELLO_HOSTNAME",
             default_value = "127.0.0.1")]
         hostname: String,
@@ -155,7 +189,7 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         },
         Commands::Completion { shell } => {
             let mut cmd = Cli::command();
-            generate(shell, &mut cmd, "myfirstclap", &mut io::stdout());
+            shell.generate_completions(&mut cmd, "myfirstclap");
         }
         Commands::Man { output } => {
             info!("Man page feature is not ready yet. The man page file {} was not generated.", output);

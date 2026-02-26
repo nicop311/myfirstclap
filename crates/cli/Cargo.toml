@@ -11,6 +11,7 @@ path = "src/main.rs"
 anyhow = { workspace = true }
 clap = { workspace = true }
 clap_complete = { workspace = true }
+clap_complete_nushell = { workspace = true }
 log = { workspace = true }
 pretty_env_logger = { workspace = true }
 serve = { path = "../serve" }
