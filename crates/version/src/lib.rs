@@ -1,33 +1,42 @@
 use anyhow::Result;
 use serde::Serialize;
 use serde_json::json;
-use std::env;
+
+/// Output format for the version command.
+///
+/// Defined here (not in the `cli` crate) so that `run()` can accept it
+/// directly without converting through a `String`.
+pub enum OutputFormat {
+    Text,
+    Json,
+    Full,
+}
 
 #[derive(Serialize)]
 pub struct VersionInfo {
-    build_date: &'static str,
-    build_timestamp: &'static str,
-    git_commit_date: &'static str,
-    git_describe: &'static str,
-    git_sha: &'static str,
-    os_version: &'static str,
+    pub build_date: &'static str,
+    pub build_timestamp: &'static str,
+    pub git_commit_date: &'static str,
+    pub git_describe: &'static str,
+    pub git_sha: &'static str,
+    pub os_version: &'static str,
 }
 
 /// Get a reasonable amount of information from git and from build thanks to vergen.
 pub fn get_version() -> VersionInfo {
     VersionInfo {
-        build_date: env!("VERGEN_BUILD_DATE"),
-        build_timestamp: env!("VERGEN_BUILD_TIMESTAMP"),
-        git_commit_date: env!("VERGEN_GIT_COMMIT_DATE"),
-        git_describe: env!("VERGEN_GIT_DESCRIBE"),
-        git_sha: env!("VERGEN_GIT_SHA"),
-        os_version: env!("VERGEN_SYSINFO_OS_VERSION"),
+        build_date:      option_env!("VERGEN_BUILD_DATE").unwrap_or("Unknown"),
+        build_timestamp: option_env!("VERGEN_BUILD_TIMESTAMP").unwrap_or("Unknown"),
+        git_commit_date: option_env!("VERGEN_GIT_COMMIT_DATE").unwrap_or("Unknown"),
+        git_describe:    option_env!("VERGEN_GIT_DESCRIBE").unwrap_or("Unknown"),
+        git_sha:         option_env!("VERGEN_GIT_SHA").unwrap_or("Unknown"),
+        os_version:      option_env!("VERGEN_SYSINFO_OS_VERSION").unwrap_or("Unknown"),
     }
 }
 
-/// get only git describe --tags --dirty --always from vergen_git2
+/// Get only `git describe --tags --dirty --always` from vergen_git2.
 pub fn get_vergen_git2_describe() -> &'static str {
-    env!("VERGEN_GIT_DESCRIBE")
+    option_env!("VERGEN_GIT_DESCRIBE").unwrap_or("unknown")
 }
 
 /// Retrieves comprehensive versioning and build-time information as a JSON object.
@@ -71,89 +80,129 @@ pub fn get_vergen_git2_describe() -> &'static str {
 /// - `sysinfo_os_version`: Version of the operating system.
 /// - `sysinfo_user`: Current user executing the build.
 ///
-/// Some fields may be marked as "Unknown" if the information is not available.
+/// Fields not emitted by vergen fall back to `"Unknown"`.
 pub fn get_full_version_info() -> serde_json::Value {
     json!({
-        "build_date": env!("VERGEN_BUILD_DATE"),
-        "build_timestamp": env!("VERGEN_BUILD_TIMESTAMP"),
-        "cargo_debug": option_env!("VERGEN_CARGO_DEBUG").unwrap_or("Unknown"),
-        "cargo_dependencies": option_env!("VERGEN_CARGO_DEPENDENCIES").unwrap_or("Unknown"),
-        "cargo_features": option_env!("VERGEN_CARGO_FEATURES").unwrap_or("Unknown"),
-        "cargo_opt_level": option_env!("VERGEN_CARGO_OPT_LEVEL").unwrap_or("Unknown"),
-        "cargo_target_triple": option_env!("VERGEN_CARGO_TARGET_TRIPLE").unwrap_or("Unknown"),
-        "git_branch": option_env!("VERGEN_GIT_BRANCH").unwrap_or("Unknown"),
+        "build_date":              option_env!("VERGEN_BUILD_DATE").unwrap_or("Unknown"),
+        "build_timestamp":         option_env!("VERGEN_BUILD_TIMESTAMP").unwrap_or("Unknown"),
+        "cargo_debug":             option_env!("VERGEN_CARGO_DEBUG").unwrap_or("Unknown"),
+        "cargo_dependencies":      option_env!("VERGEN_CARGO_DEPENDENCIES").unwrap_or("Unknown"),
+        "cargo_features":          option_env!("VERGEN_CARGO_FEATURES").unwrap_or("Unknown"),
+        "cargo_opt_level":         option_env!("VERGEN_CARGO_OPT_LEVEL").unwrap_or("Unknown"),
+        "cargo_target_triple":     option_env!("VERGEN_CARGO_TARGET_TRIPLE").unwrap_or("Unknown"),
+        "git_branch":              option_env!("VERGEN_GIT_BRANCH").unwrap_or("Unknown"),
         "git_commit_author_email": option_env!("VERGEN_GIT_COMMIT_AUTHOR_EMAIL").unwrap_or("Unknown"),
-        "git_commit_author_name": option_env!("VERGEN_GIT_COMMIT_AUTHOR_NAME").unwrap_or("Unknown"),
-        "git_commit_count": option_env!("VERGEN_GIT_COMMIT_COUNT").unwrap_or("Unknown"),
-        "git_commit_date": env!("VERGEN_GIT_COMMIT_DATE"),
-        "git_commit_message": option_env!("VERGEN_GIT_COMMIT_MESSAGE").unwrap_or("Unknown"),
-        "git_commit_timestamp": option_env!("VERGEN_GIT_COMMIT_TIMESTAMP").unwrap_or("Unknown"),
-        "git_describe": env!("VERGEN_GIT_DESCRIBE"),
-        "git_dirty": option_env!("VERGEN_GIT_DIRTY").unwrap_or("Unknown"),
-        "git_sha": env!("VERGEN_GIT_SHA"),
-        "rustc_channel": option_env!("VERGEN_RUSTC_CHANNEL").unwrap_or("Unknown"),
-        "rustc_commit_date": option_env!("VERGEN_RUSTC_COMMIT_DATE").unwrap_or("Unknown"),
-        "rustc_commit_hash": option_env!("VERGEN_RUSTC_COMMIT_HASH").unwrap_or("Unknown"),
-        "rustc_host_triple": option_env!("VERGEN_RUSTC_HOST_TRIPLE").unwrap_or("Unknown"),
-        "rustc_llvm_version": option_env!("VERGEN_RUSTC_LLVM_VERSION").unwrap_or("Unknown"),
-        "rustc_semver": option_env!("VERGEN_RUSTC_SEMVER").unwrap_or("Unknown"),
-        "sysinfo_cpu_brand": option_env!("VERGEN_SYSINFO_CPU_BRAND").unwrap_or("Unknown"),
-        "sysinfo_cpu_core_count": option_env!("VERGEN_SYSINFO_CPU_CORE_COUNT").unwrap_or("Unknown"),
-        "sysinfo_cpu_frequency": option_env!("VERGEN_SYSINFO_CPU_FREQUENCY").unwrap_or("Unknown"),
-        "sysinfo_cpu_name": option_env!("VERGEN_SYSINFO_CPU_NAME").unwrap_or("Unknown"),
-        "sysinfo_cpu_vendor": option_env!("VERGEN_SYSINFO_CPU_VENDOR").unwrap_or("Unknown"),
-        "sysinfo_memory": option_env!("VERGEN_SYSINFO_MEMORY").unwrap_or("Unknown"),
-        "sysinfo_name": option_env!("VERGEN_SYSINFO_NAME").unwrap_or("Unknown"),
-        "sysinfo_os_version": env!("VERGEN_SYSINFO_OS_VERSION"),
-        "sysinfo_user": option_env!("VERGEN_SYSINFO_USER").unwrap_or("Unknown")
+        "git_commit_author_name":  option_env!("VERGEN_GIT_COMMIT_AUTHOR_NAME").unwrap_or("Unknown"),
+        "git_commit_count":        option_env!("VERGEN_GIT_COMMIT_COUNT").unwrap_or("Unknown"),
+        "git_commit_date":         option_env!("VERGEN_GIT_COMMIT_DATE").unwrap_or("Unknown"),
+        "git_commit_message":      option_env!("VERGEN_GIT_COMMIT_MESSAGE").unwrap_or("Unknown"),
+        "git_commit_timestamp":    option_env!("VERGEN_GIT_COMMIT_TIMESTAMP").unwrap_or("Unknown"),
+        "git_describe":            option_env!("VERGEN_GIT_DESCRIBE").unwrap_or("Unknown"),
+        "git_dirty":               option_env!("VERGEN_GIT_DIRTY").unwrap_or("Unknown"),
+        "git_sha":                 option_env!("VERGEN_GIT_SHA").unwrap_or("Unknown"),
+        "rustc_channel":           option_env!("VERGEN_RUSTC_CHANNEL").unwrap_or("Unknown"),
+        "rustc_commit_date":       option_env!("VERGEN_RUSTC_COMMIT_DATE").unwrap_or("Unknown"),
+        "rustc_commit_hash":       option_env!("VERGEN_RUSTC_COMMIT_HASH").unwrap_or("Unknown"),
+        "rustc_host_triple":       option_env!("VERGEN_RUSTC_HOST_TRIPLE").unwrap_or("Unknown"),
+        "rustc_llvm_version":      option_env!("VERGEN_RUSTC_LLVM_VERSION").unwrap_or("Unknown"),
+        "rustc_semver":            option_env!("VERGEN_RUSTC_SEMVER").unwrap_or("Unknown"),
+        "sysinfo_cpu_brand":       option_env!("VERGEN_SYSINFO_CPU_BRAND").unwrap_or("Unknown"),
+        "sysinfo_cpu_core_count":  option_env!("VERGEN_SYSINFO_CPU_CORE_COUNT").unwrap_or("Unknown"),
+        "sysinfo_cpu_frequency":   option_env!("VERGEN_SYSINFO_CPU_FREQUENCY").unwrap_or("Unknown"),
+        "sysinfo_cpu_name":        option_env!("VERGEN_SYSINFO_CPU_NAME").unwrap_or("Unknown"),
+        "sysinfo_cpu_vendor":      option_env!("VERGEN_SYSINFO_CPU_VENDOR").unwrap_or("Unknown"),
+        "sysinfo_memory":          option_env!("VERGEN_SYSINFO_MEMORY").unwrap_or("Unknown"),
+        "sysinfo_name":            option_env!("VERGEN_SYSINFO_NAME").unwrap_or("Unknown"),
+        "sysinfo_os_version":      option_env!("VERGEN_SYSINFO_OS_VERSION").unwrap_or("Unknown"),
+        "sysinfo_user":            option_env!("VERGEN_SYSINFO_USER").unwrap_or("Unknown"),
     })
 }
 
 /// Executes the version command, outputting version information in the specified format.
-/// 
+///
 /// # Arguments
-/// 
-/// * `output` - A string specifying the desired output format. 
-///              Supported formats are "json" for JSON format and "full" for a detailed JSON format with all available information.
-/// * `pretty` - A boolean indicating whether the JSON output should be pretty-printed.
+///
+/// * `output` - The desired output format.
+/// * `pretty` - When `true`, JSON output is pretty-printed.
 ///
 /// # Returns
 ///
-/// * `Result<()>` - Returns an Ok result if the operation is successful. Any error during serialization will return an Err.
-///
-/// # Behavior
-///
-/// Depending on the `output` argument, the function will:
-/// - Output version information in JSON format if `output` is "json".
-/// - Output detailed version information in JSON format if `output` is "full".
-/// - Default to printing just the `git_describe` if any other format is specified.
-pub fn run(output: String, pretty: bool) -> Result<()> {
-    let version_info = get_version();
-    let full_version_info = get_full_version_info();
-
-    match output.as_str() {
-        "json" => {
-            // Use the serialized version info
-            let version_info = get_version();
+/// * `Result<()>` - Returns `Ok(())` on success; any serialization error is propagated.
+pub fn run(output: OutputFormat, pretty: bool) -> Result<()> {
+    match output {
+        OutputFormat::Text => {
+            println!("{}", get_vergen_git2_describe());
+        }
+        OutputFormat::Json => {
+            let info = get_version();
             if pretty {
-                println!("{}", serde_json::to_string_pretty(&version_info)?);
+                println!("{}", serde_json::to_string_pretty(&info)?);
             } else {
-                println!("{}", serde_json::to_string(&version_info)?);
+                println!("{}", serde_json::to_string(&info)?);
             }
         }
-        "full" => {
-            // Output all available version information in JSON
+        OutputFormat::Full => {
+            let info = get_full_version_info();
             if pretty {
-                println!("{}", serde_json::to_string_pretty(&full_version_info)?);
+                println!("{}", serde_json::to_string_pretty(&info)?);
             } else {
-                println!("{}", full_version_info.to_string());
+                println!("{}", info);
             }
-        }
-        _ => {
-            // Default output: print just the git_describe from vergen_git2
-            println!("{}", version_info.git_describe);
         }
     }
-
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn git_describe_is_not_empty() {
+        assert!(!get_vergen_git2_describe().is_empty());
+    }
+
+    #[test]
+    fn version_info_fields_are_not_empty() {
+        let v = get_version();
+        assert!(!v.git_describe.is_empty());
+        assert!(!v.git_sha.is_empty());
+        assert!(!v.build_date.is_empty());
+        assert!(!v.build_timestamp.is_empty());
+    }
+
+    #[test]
+    fn full_version_info_has_expected_keys() {
+        let info = get_full_version_info();
+        assert!(info.get("git_describe").is_some());
+        assert!(info.get("git_sha").is_some());
+        assert!(info.get("build_date").is_some());
+        assert!(info.get("rustc_semver").is_some());
+        assert!(info.get("cargo_target_triple").is_some());
+    }
+
+    #[test]
+    fn run_text_succeeds() {
+        run(OutputFormat::Text, true).unwrap();
+    }
+
+    #[test]
+    fn run_json_pretty_succeeds() {
+        run(OutputFormat::Json, true).unwrap();
+    }
+
+    #[test]
+    fn run_json_compact_succeeds() {
+        run(OutputFormat::Json, false).unwrap();
+    }
+
+    #[test]
+    fn run_full_pretty_succeeds() {
+        run(OutputFormat::Full, true).unwrap();
+    }
+
+    #[test]
+    fn run_full_compact_succeeds() {
+        run(OutputFormat::Full, false).unwrap();
+    }
 }
