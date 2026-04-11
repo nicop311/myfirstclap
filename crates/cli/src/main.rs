@@ -1,14 +1,13 @@
+use std::fmt;
 use anyhow::Result;
 use clap_complete::{generate, Shell};
 use clap_complete_nushell::Nushell;
 use clap::{Parser, Subcommand, CommandFactory, ValueEnum};
-use pretty_env_logger;
-use std::env;
 use std::io;
 
 use log::info;
 
-/// a local enum that mirrors the log::Level enum and derives the necessary traits
+/// A local enum that mirrors the log::Level enum and derives the necessary traits.
 #[derive(ValueEnum, Clone)]
 enum LogLevel {
     Error,
@@ -18,7 +17,19 @@ enum LogLevel {
     Trace,
 }
 
-/// Shell Completion supported by myfirstclap
+impl fmt::Display for LogLevel {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            LogLevel::Error => "error",
+            LogLevel::Warn  => "warn",
+            LogLevel::Info  => "info",
+            LogLevel::Debug => "debug",
+            LogLevel::Trace => "trace",
+        })
+    }
+}
+
+/// Shell completions supported by myfirstclap.
 /// Flat ValueEnum mirroring clap_complete::Shell variants plus Nushell.
 #[derive(ValueEnum, Clone, Debug)]
 enum SupportedShells {
@@ -51,53 +62,28 @@ impl SupportedShells {
     }
 }
 
-
-/// implement the ToString trait for the VersionOutputFormats enum
-impl ToString for LogLevel {
-    fn to_string(&self) -> String {
-        match self {
-            LogLevel::Error => "error".to_string(),
-            LogLevel::Warn =>  "warn".to_string(),
-            LogLevel::Info =>  "info".to_string(),
-            LogLevel::Debug => "debug".to_string(),
-            LogLevel::Trace => "trace".to_string(),
-        }
-    }
-}
-
 /// Root CLI of myfirstclap.
 #[derive(Parser)]
 #[command(name = "myfirstclap")]
 #[command(version = version::get_vergen_git2_describe())]
 pub struct Cli {
-    #[arg(long, 
+    #[arg(long,
         default_value = "info",
         env = "MYFIRSTCLAP_LOG_LEVEL",
         value_enum,
-        help = "Set the log verbosity level" )]
-        log_level: LogLevel,
+        help = "Set the log verbosity level")]
+    log_level: LogLevel,
 
     #[command(subcommand)]
     command: Commands,
 }
 
-/// Supported output formats for the version CLI command
+/// Supported output formats for the version CLI command.
 #[derive(ValueEnum, Clone)]
 enum VersionOutputFormat {
     Text,
     Json,
     Full,
-}
-
-/// implement the ToString trait for the VersionOutputFormats enum
-impl ToString for VersionOutputFormat {
-    fn to_string(&self) -> String {
-        match self {
-            VersionOutputFormat::Text => "text".to_string(),
-            VersionOutputFormat::Json => "json".to_string(),
-            VersionOutputFormat::Full => "full".to_string(),
-        }
-    }
 }
 
 /// Level 1 subcommands for myfirstclap.
@@ -140,7 +126,7 @@ enum Commands {
     },
 }
 
-/// Level 2 subcommands of serve
+/// Level 2 subcommands of serve.
 #[derive(Subcommand)]
 enum ServeCommands {
     /// Start the Hello server
@@ -152,7 +138,7 @@ enum ServeCommands {
         hostname: String,
 
         /// The port to listen on (default: 3000)
-        #[arg(short, 
+        #[arg(short,
             long,
             env = "MYFIRSTCLAP_SERVE_HELLO_PORT",
             default_value_t = 3000)]
@@ -178,12 +164,26 @@ enum ServeCommands {
 fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let cli = Cli::parse();
 
-    // Initialize logging and set log level
-    env::set_var("RUST_LOG", &cli.log_level.to_string());
-    pretty_env_logger::init_timed();
+    // Initialize logging at the requested level without mutating the environment.
+    pretty_env_logger::formatted_timed_builder()
+        .filter_level(match cli.log_level {
+            LogLevel::Error => log::LevelFilter::Error,
+            LogLevel::Warn  => log::LevelFilter::Warn,
+            LogLevel::Info  => log::LevelFilter::Info,
+            LogLevel::Debug => log::LevelFilter::Debug,
+            LogLevel::Trace => log::LevelFilter::Trace,
+        })
+        .init();
 
     match cli.command {
-        Commands::Version { output, no_pretty } => version::run(output.to_string(), !no_pretty)?,
+        Commands::Version { output, no_pretty } => {
+            let fmt = match output {
+                VersionOutputFormat::Text => version::OutputFormat::Text,
+                VersionOutputFormat::Json => version::OutputFormat::Json,
+                VersionOutputFormat::Full => version::OutputFormat::Full,
+            };
+            version::run(fmt, !no_pretty)?;
+        }
         Commands::Serve { command } => match command {
             ServeCommands::Hello { hostname, port } => serve::hello::run(&hostname, port)?,
         },
